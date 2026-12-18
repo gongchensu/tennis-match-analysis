@@ -1,0 +1,4 @@
+interface:
+  display_name: "Tennis Match Analysis"
+  short_description: "核对网球单打录像与逐分记录，统计发接发、相持、网前和关键分表现"
+  default_prompt: "用 $tennis-match-analysis 分析这场单打的发接发和得失分，标出证据与不确定项。"
