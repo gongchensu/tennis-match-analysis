@@ -48,6 +48,7 @@ class ChartTests(unittest.TestCase):
         self.assertIn('&lt;a&gt;',html)
         self.assertNotIn('<script>alert(1)',html)
         self.assertEqual(html.count('data-p='),3)
+        self.assertIn("m.split(' ').includes", html)
         self.assertIn('data-t="0.0"',html)
 
     def test_bad(self):

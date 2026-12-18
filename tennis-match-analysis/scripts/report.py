@@ -56,7 +56,7 @@ table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}td,t
     return html+'''</tbody></table></div></section></main><script>
 const by=id=>document.getElementById(id), video=document.querySelector('video')
 function filter(){let n=0;for(let r of document.querySelectorAll('tbody tr')){
-let {p,s,m}=r.dataset,q=by('find').value.trim(),ok=(!by('phase').value||by('phase').value===p)&&(!by('srv').value||by('srv').value===s)&&m.includes(by('mode').value)&&(!q||r.cells[0].textContent===q||r.cells[8].textContent.includes(q))
+let {p,s,m}=r.dataset,q=by('find').value.trim(),ok=(!by('phase').value||by('phase').value===p)&&(!by('srv').value||by('srv').value===s)&&(!by('mode').value||m.split(' ').includes(by('mode').value))&&(!q||r.cells[0].textContent===q||r.cells[8].textContent.includes(q))
 r.hidden=!ok;if(ok)n++}by('count').textContent=n+' 分'}
 for(let k of ['phase','srv','mode','find'])by(k).oninput=filter
 filter()

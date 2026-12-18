@@ -6,7 +6,7 @@
 
 ## 安装
 
-下载并解压 Release 中的 `tennis-match-analysis-v1.0.0.zip`，在 install.py 所在目录运行。需要 Python 3.10 以上，推荐 3.12。默认装到用户目录下的 `~/.agents/skills`。如果已有同名技能，安装器会停止。检查后可加 `--upgrade`，它会先备份现有版本。
+下载并解压 Release 中的 `tennis-match-analysis-v1.0.1.zip`，在 install.py 所在目录运行。需要 Python 3.10 以上，推荐 3.12。默认装到用户目录下的 `~/.agents/skills`。如果已有同名技能，安装器会停止。检查后可加 `--upgrade`，它会先备份现有版本。
 
 macOS / Linux
 
