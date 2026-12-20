@@ -52,7 +52,7 @@ try:
             cmd.extend(['--no-index','--find-links',str(args.offline.resolve())])
         subprocess.run(cmd+['-r',str(dest/'requirements.txt')],env=env,check=True)
         subprocess.run([py,'-c','import cv2,numpy'],env=env,check=True)
-    subprocess.run([py,'-B',str(dest/'scripts/test_match.py')],env=env,check=True)
+    subprocess.run([py,'-B','-m','unittest','discover','-s',str(dest/'scripts'),'-p','test_*.py'],env=env,check=True)
 except BaseException:
     if dest.exists():
         shutil.rmtree(dest)

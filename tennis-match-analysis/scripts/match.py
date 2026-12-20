@@ -40,7 +40,7 @@ def seed(rows):
     groups = []
     previous = -1
     for r in rows:
-        if (r.get("类型") or "").strip() in ("热身", "warmup"):
+        if (r.get("类型") or "").strip() in ("热身", "热身回合", "warmup"):
             continue
         key = str(r.get("回合编号") or r.get("point") or "").strip()
         check(key, "Point ID required")

@@ -7,3 +7,7 @@ Download and extract the [release](https://github.com/gongchensu/tennis-match-an
 In a fresh chat, ask Codex to use `$tennis-match-analysis` with your match video, point list, clothing cues and known score. The skill also accepts a point,start,end CSV in video seconds or timestamps. See the [commands](README.md) and [field definitions](tennis-match-analysis/SKILL.md).
 
 The scripts extract frames and aggregate reviewed events. They require evidence from the analyst or a point log to score shots. A missing event is unknown. Keep clip length separate from rally length and sample estimates separate from full-match results. Video playback in the report uses local files.
+
+## Scoring in v1.1.0
+
+Start at the first point of a set and review each winner and evidence field. Run `python3 tennis-match-analysis/scripts/scoreboard.py chart.csv scores.json --names A B --review review.html`. Standard advantage scoring is the default. Use `--no-ad` for a deciding point and `--tiebreak 10` for a ten-point tiebreak at 6-all. The local review page exports a point,winner,evidence CSV. Replay with `--changes changes.csv --save-chart revised.csv` and new output paths. Optional provisional decisions require `--preview` and stay out of confirmed win counts. Use the JSON with tennis-rally-cut v1.3.0 or later for overlays.

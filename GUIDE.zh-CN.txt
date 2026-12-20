@@ -6,7 +6,7 @@
 
 ## 安装
 
-下载并解压 Release 中的 `tennis-match-analysis-v1.0.1.zip`，在 install.py 所在目录运行。需要 Python 3.10 以上，推荐 3.12。默认装到用户目录下的 `~/.agents/skills`。如果已有同名技能，安装器会停止。检查后可加 `--upgrade`，它会先备份现有版本。
+下载并解压 Release 中的 `tennis-match-analysis-v1.1.0.zip`，在 install.py 所在目录运行。需要 Python 3.10 以上，推荐 3.12。默认装到用户目录下的 `~/.agents/skills`。如果已有同名技能，安装器会停止。检查后可加 `--upgrade`，它会先备份现有版本。
 
 macOS / Linux
 
@@ -43,6 +43,20 @@ python3 tennis-match-analysis/scripts/test_match.py
 ```
 
 双击报告可按发球人、比赛阶段、第三拍或得主筛选。选择本地录像后可点击时间定位。脚本本地读写，报告不请求外部资源。通过其他工具或模型查看私人素材前，请自行确认相关数据处理设置。
+
+
+## 逐分计分、改判和比分条
+
+v1.1.0 支持局内小分、占先、无占先、6 平抢七或抢十及盘分。输入从盘首开始的连续逐分表。先用 match.py init 合并同一分的多段，再核实 winner、evidence 和 server。可填 set、game 核对边界。以下命令假设采用无占先制。
+
+```sh
+python3 tennis-match-analysis/scripts/scoreboard.py chart.csv scores.json --names 甲 乙 --no-ad --review review.html
+python3 tennis-match-analysis/scripts/scoreboard.py chart.csv new.json --names 甲 乙 --no-ad --changes changes.csv --save-chart new.csv --review new.html
+```
+
+打开核对页，选择同时间轴视频，点击回合定位，可复制改判或保存 point,winner,evidence 三列的 changes.csv。再次计分后用 new.csv 重新统计。未知得主留空。若需试排，可把有依据的待核对得主写在 provisional 列并显式加 --preview，正式统计排除这些暂判。参见 [计分约定](tennis-match-analysis/SKILL.md)。
+
+[tennis-rally-cut 1.3.0 以上](https://github.com/gongchensu/tennis-rally-cut) 可用 render 的 --scoreboard scores.json 直接从原片叠加比分条。两个技能分别安装。只生成比分和核对页时不需要剪辑技能。
 
 ## 适用范围
 

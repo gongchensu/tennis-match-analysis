@@ -1,0 +1,92 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>逐分核对</title>
+<style>
+body{margin:2vw auto;max-width:1200px;padding:0 16px;font:16px/1.6 system-ui,sans-serif;color:#142a40;background:#eff4f7}
+main{display:grid;grid-template-columns:1.55fr 1fr;gap:14px}section{background:white;padding:16px;border-radius:14px;min-width:0}
+video{display:block;width:100%;aspect-ratio:16/9;background:#10253c;margin-top:10px}
+button,select{background:#dae8f1;padding:9px 12px;color:inherit;font:inherit;border:0;border-radius:6px;cursor:pointer}
+button:hover,#swap{background:#dafa72}button:disabled{opacity:.5}h2{margin:4px 0}small{color:#465f72}
+#list{overflow:auto;max-height:70vh;margin-top:10px}#list button{display:block;width:100%;margin-bottom:5px;text-align:left;white-space:pre-line}
+#list button.active{background:#112b42;color:white}textarea{margin-top:10px;box-sizing:border-box;width:100%;font:inherit}
+@media(max-width:800px){main{display:block}#list{max-height:40vh}}
+</style>
+<h2 id="heading"></h2><p id="summary"></p>
+<main><section>
+<label>选择同时间轴的本地视频 <input type="file" id="file" accept="video/*"></label>
+<video id="video" controls playsinline></video>
+<h2 id="point"></h2><div id="before"></div><p id="why"></p>
+<button id="back">上一分</button> <button id="forward">下一分</button> <button id="swap">改判</button>
+<textarea rows="3" id="changes" readonly placeholder="改判后可复制清单，重新计分时一并应用。"></textarea>
+<button id="copy">复制清单</button> <button id="download">保存改判 CSV</button>
+<p><small>改判只更新清单，旧比分保留供对照。关闭页面前请保存。若没有时间码，按编号核对。</small></p>
+</section><section>
+<select id="filter" aria-label="筛选"><option value="all">全部回合</option><option value="guess">暂判</option>
+<option value="fixed">已确认改判</option><option value="edits">本次改判</option></select>
+<div id="list"></div></section></main>
+<script>
+const data=SCORE_DATA;
+const $=id=>document.getElementById(id), v=$('video'), list=$('list'), changes=new Map();
+const rows=data.points, name=w=>data.names[w==='A'?0:1], showPair=p=>p.join('–');
+const clock=t=>t==null?'':Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
+let i=0, url='';
+$('heading').textContent=data.names.join('　×　')+'　逐分核对';
+$('summary').textContent='比分按以上顺序显示　'+(data.preview?'含暂判　':'')+data.sets.map(s=>'第'+s.set+'盘 '+showPair(s.games)).join('　');
+function draw(){
+  const r=rows[i], other=r.winner==='A'?'B':'A';
+  $('point').textContent='#'+r.point+'　第'+r.set+'盘 第'+r.game+'局　'+clock(r.start);
+  $('before').textContent='局分 '+showPair(r.games)+'　开球 '+showPair(r.score)+' → '+(r.game_end?'局分 '+showPair(r.games_after):showPair(r.after))+(r.server?'　'+name(r.server)+'发球':'');
+  $('why').textContent=(r.provisional?'暂判 ':r.corrected?'已改判 ':'记录 ')+name(r.winner)+'得分。'+r.evidence;
+  $('swap').textContent=changes.has(i)?'撤销改判':'改判给'+name(other);
+  $('back').disabled=i===0;
+  $('forward').disabled=i===rows.length-1;
+  $('changes').value=Array.from(changes).sort((a,b)=>a[0]-b[0]).map(([j,w])=>'#'+rows[j].point+' '+clock(rows[j].start)+' 改为'+name(w)+'得分').join('\n');
+  $('download').disabled=$('copy').disabled=!changes.size;
+  list.replaceChildren();
+  rows.forEach((p,j)=>{
+    if(!({all:true,guess:p.provisional,fixed:p.corrected,edits:changes.has(j)})[$('filter').value])return;
+    const b=document.createElement('button');
+    b.textContent='#'+p.point+'　'+clock(p.start)+'　第'+p.set+'盘 第'+p.game+'局\n'+showPair(p.score)+'　'+(changes.has(j)?'改为 ':p.provisional?'暂判 ':'')+name(changes.get(j)||p.winner);
+    if(j===i)b.className='active';
+    b.onclick=()=>jump(j);
+    list.append(b);
+  });
+}
+function seek(){if(v.readyState&&rows[i].start!==null){v.currentTime=rows[i].start;v.play().catch(()=>{})}}
+function jump(j){i=j;draw();seek()}
+$('file').onchange=e=>{
+  const file=e.target.files[0];if(!file)return;
+  if(url)URL.revokeObjectURL(url);
+  v.src=url=URL.createObjectURL(file);
+};
+v.onloadedmetadata=seek;
+v.ontimeupdate=()=>{
+  if(rows.some(p=>p.start===null))return;
+  let j=0;
+  while(j+1<rows.length&&rows[j+1].start<=v.currentTime+.001)j++;
+  if(i!==j){i=j;draw()}
+};
+$('back').onclick=()=>jump(i-1);
+$('forward').onclick=()=>jump(i+1);
+$('filter').onchange=draw;
+$('swap').onclick=()=>{
+  v.pause();
+  if(changes.has(i))changes.delete(i);
+  else changes.set(i,rows[i].winner==='A'?'B':'A');
+  draw();
+};
+$('copy').onclick=async()=>{
+  const t=$('changes');t.select();
+  try{await navigator.clipboard.writeText(t.value);$('copy').textContent='已复制'}
+  catch{$('copy').textContent='已选中，请手动复制'}
+  setTimeout(()=>$('copy').textContent='复制清单',2500);
+};
+$('download').onclick=()=>{
+  const csv=['point,winner,evidence'];
+  changes.forEach((w,j)=>csv.push('"'+rows[j].point.replaceAll('"','""')+'",'+w+',人工核对改判'));
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob(['\ufeff'+csv.join('\r\n')],{type:'text/csv;charset=utf-8'}));
+  a.download='changes.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500);
+};
+draw();
+</script></html>
