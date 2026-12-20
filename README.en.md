@@ -8,6 +8,11 @@ In a fresh chat, ask Codex to use `$tennis-match-analysis` with your match video
 
 The scripts extract frames and aggregate reviewed events. They require evidence from the analyst or a point log to score shots. A missing event is unknown. Keep clip length separate from rally length and sample estimates separate from full-match results. Video playback in the report uses local files.
 
-## Scoring in v1.1.0
+## Scoring in v1.1.1
 
 Start at the first point of a set and review each winner and evidence field. Run `python3 tennis-match-analysis/scripts/scoreboard.py chart.csv scores.json --names A B --review review.html`. Standard advantage scoring is the default. Use `--no-ad` for a deciding point and `--tiebreak 10` for a ten-point tiebreak at 6-all. The local review page exports a point,winner,evidence CSV. Replay with `--changes changes.csv --save-chart revised.csv` and new output paths. Optional provisional decisions require `--preview` and stay out of confirmed win counts. Use the JSON with tennis-rally-cut v1.3.0 or later for overlays.
+
+
+## Reviewing finishes
+
+Use `stats chart.csv stats.json --check-winners` before publishing. For a winner or ace, record the final contact (`last_hitter`) and in-bounds result (`last_result=in`). Separately verified finishes may use `finish_checked=yes`. Conflicting evidence still fails validation. A confirmed point winner alone does not verify the finish. The report includes aces in winners and double faults in unforced errors. Each point counts once. The JSON keeps exclusive raw counts as well as the inclusive totals.

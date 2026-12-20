@@ -27,16 +27,31 @@ def apply_changes(rows, changes):
         row = index[p]
         previous = row.get("winner") or row.get("provisional")
         log.append(dict(point=p, previous=previous, winner=winner,
-                        previous_evidence=row.get("evidence"), evidence=reason))
+                        previous_evidence=row.get("evidence"), evidence=reason,
+                        previous_finish=row.get("finish", "")))
+        # The point winner can stay the same when an untouched shot becomes an error.
+        if change.get("finish") and change["finish"] != row.get("finish"):
+            for key in ("last_hitter", "last_result", "stroke"):
+                row[key] = ""
+            if row.get("finish") == "df":
+                row["serve"] = ""
+            if row.get("finish") in ("ace", "return") or change["finish"] in ("ace", "df"):
+                for key in ("returned", "shots", "third", "return_side"):
+                    row[key] = ""
         # A reversed outcome invalidates dependent shot annotations.
         if previous != winner:
             for key in ("finish", "stroke", "returned", "third", "shots", "serve",
-                        "return_side", "net", "front"):
+                        "return_side", "net", "front", "last_hitter", "last_result"):
                 row[key] = ""
+        if ("finish_checked" in row or "finish_checked" in change) and (
+                previous != winner or change.get("finish") or change.get("finish_checked")
+                or change.get("last_hitter") or change.get("last_result")):
+            row["finish_checked"] = "yes" if change.get("finish_checked") == "yes" else ""
         for key in FIELDS:
             if key not in ("point", "phase", "start", "end", "last_start", "segments",
                            "near", "server") and change.get(key):
                 row[key] = change[key]
+        log[-1]["finish"] = row.get("finish", "")
         row.update(winner=winner, evidence=reason, provisional="", corrected="yes")
     return validate(result), log
 

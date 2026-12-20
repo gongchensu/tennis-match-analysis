@@ -12,13 +12,13 @@ description: 复盘网球单打录像、回合表和逐分记录，逐分计分�
 ```sh
 python3 "$SCRIPT" init cuts.csv chart.csv
 python3 "$SCRIPT" sheets chart.csv match.mp4 frames --points 1 2
-python3 "$SCRIPT" stats chart.csv result.json
+python3 "$SCRIPT" stats chart.csv result.json --check-winners
 ```
 
 init 识别 tennis-rally-cut 的同名成片表，优先成片开始和成片结束。也接受 point,start,end 三列，时间为秒或时分秒，应与所看的视频同一时间轴。相邻同号段合并，排除已标热身。无表时从章节或发球到结果人工分段生成三列表。仅有逐分记录时可用 point 列和任意下述标注列运行 init。整行 start、last_start、end、segments 均留空时，stats 自动跳过该行的时间和分段指标。发球方未知时有依据的 winner 仍可计入总分。sheets 去掉 --points 可生成全部开局与分末索引图，按行号命名，左上方时间以文件时间轴为准。用原帧率回看有争议的分、二发和出画球。
 
 
-### 逐分计分与改判 · 1.1.0
+### 逐分计分与改判 · 1.1.1
 
 用户要统计比分、加比分条或改分时，在这里维护唯一的逐分记录。视频叠加交给 tennis-rally-cut 1.3.0 以上。用本目录 scripts/scoreboard.py 计算。初表用 match.py init 生成，保留 point 编号。回合表的成片开始、成片结束对应核对视频。另保留含原片 start、end 的分段表供导出。
 
@@ -31,7 +31,7 @@ init 识别 tennis-rally-cut 的同名成片表，优先成片开始和成片结
 ```sh
 python3 scripts/scoreboard.py chart.csv scores.json --names 甲 乙 --no-ad --expect 6-4 7-5 --review review.html
 python3 scripts/scoreboard.py chart.csv revised.json --names 甲 乙 --no-ad --changes changes.csv --save-chart revised.csv --review revised.html
-python3 scripts/match.py stats revised.csv revised-stats.json
+python3 scripts/match.py stats revised.csv revised-stats.json --check-winners
 ```
 
 改判文件用 point,winner,evidence 三列，也可补 finish 等。按用户反馈的编号或同版本时间定位，确认说的是本分得主还是开球前比分。一次应用整批改判，记录前后依据，反转时清除旧拍数等依赖判断，复查并补齐技术字段。改判后继续使用新表。核对页可选择本地视频、跳转、导出改判 CSV。改判清单保存后再关闭网页。只有计分脚本会重新计算后续比分。保留原版文件。发布前运行 `python3 -m unittest discover -s scripts`。
@@ -48,6 +48,17 @@ python3 scripts/match.py stats revised.csv revised-stats.json
 - net 填 A、B、both 或 none。主动或被迫进入发球线以内且球仍在进行算一次，回合中多次上网只算一分。捡球、发完球向前落地不计。双方均进网前时各算一次。远端遮挡时保留空白或另报近端限定样本。
 - winner 仅填该分得主 A/B。finish 可填 ace、df、return（接发失误）、winner（直接制胜）、forced、unforced、net、out 或 other。只选一个主因，不能确认受迫性可仅标下网或出界。stroke 填最后尝试击球的 FH、BH、volley、overhead 或 serve。正反手使用率需要额外的逐拍记录。
 - evidence 写明所见球路、接触、落点、后续反应或可信的逐分来源。必要时记录局部时间、疑点和遮挡。检查出界前是否已在界内反弹。不可仅凭动作、音峰、颜色、时长或目标比分判分。
+
+### 分末分类和复审
+
+优先使用当前比赛最后一次有效复审。按回合编号合并得主、发球、结束方式和备注，保留初判、终判和依据。得分确认与分类确认分开记录。对照已核数量和分项合计，不把画面中的初判、旧清单或中途截图当最终记录。未确认的项保持未确认。用户只要复审时仅报告有具体反证或记录缺口的分，给出同版本时间与可核实的动作，其他确认结果沿用。对个人的已核案例保留在比赛目录，通用规则中不放姓名、录像或比赛明细。
+
+1. 换边后先按这分 near 映射远近端。回到最后两拍之前，连续看触拍前后球速或方向变化，核对过网、第一跳、第二跳和对手是否触拍。捡球、补打或报分后的送球不算。不能凭得主、远近端落点、未追球或没打回来推断最后触拍者。
+2. 新记录用 last_hitter 填最后实际触球者 A/B，last_result 填 in（界内直接结束）、out、net 或 fault（双误）。证据不足留空。得主自己打出界内好球且对手未碰球才记直接制胜。失分者末拍出界或下网，记在失分者名下。例：近端乙把高球打到远端底线外，远端甲让球，甲得分，乙失误。若受压程度不清只标 out，不补非受迫。先落界内再弹出不算出界。
+3. 正常准备和可控挥拍下的失误记 unforced。对方的速度、角度或低点迫使仓促救球才记 forced。只凭跑动、伸拍、触网或出界不足以确定受迫程度。球拍和球重叠时先查接触前后轨迹。用户只确认出界时，不把受迫程度也写成已确认。
+4. 一发、二发有效且对方未触拍的发球直接得分都标 ace，返回栏 returned=miss。明示制胜分（含 ACE）和其中 ACE。若另报非发球制胜分则单列。双误单列，默认非受迫失误合计含双误并注明。原始 finish 互斥，每分只加一次总分。用双方制胜分、对方两类失误和未分类逐人核对赢分。
+5. 核对页显著位置和列表展示当前选择，旧判另标并收起。标签、筛选、反馈、汇总、片头统一从最终记录计算。ACE 显示具体发次及制胜分归属。得主未变也必须处理分类更正，不能遗漏同一得主的改判。用最新记录重算后才导出。
+6. 发布统计或报告前运行 stats 时加 --check-winners。未单独确认分类的制胜分（含 ACE）须有 last_hitter 与 last_result=in，另在 evidence 记录对手未触拍的依据。无法确认就留空，保留得主。只有球员或可靠逐分来源已明确复核结束方式时才填可选列 finish_checked=yes。只确认得主不算。已核记录与末拍矛盾时仍需排查。改判文件若已复审分类，也须显式传入此列。
 
 ### 解读
 

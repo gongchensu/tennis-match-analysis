@@ -8,8 +8,8 @@ from pathlib import Path
 from itertools import groupby
 
 FIELDS = ("point phase start end last_start segments near server serve return_side "
-          "returned shots net winner finish stroke evidence third front").split()
-OPTIONS = dict(near="A B", server="A B", serve="1 2 DF", return_side="FH BH",
+          "returned shots net winner finish stroke evidence third front last_hitter last_result").split()
+OPTIONS = dict(last_hitter="A B", last_result="in out net fault", near="A B", server="A B", serve="1 2 DF", return_side="FH BH",
                returned="in miss", third="yes no", front="yes no", net="A B both none", winner="A B",
                finish="ace df return winner forced unforced net out other", stroke="FH BH volley overhead serve")
 OTHER = {"A": "B", "B": "A"}
@@ -67,6 +67,8 @@ def validate(rows):
     for r in rows:
         r.setdefault("third", "")
         r.setdefault("front", "")
+        r.setdefault("last_hitter", "")
+        r.setdefault("last_result", "")
         check(set(FIELDS).issubset(r) and None not in r and None not in r.values(), "Malformed chart")
         key = r["point"]
         check(key.strip() and key not in seen, "Missing or duplicate point " + key)
@@ -90,6 +92,19 @@ def validate(rows):
             check(r["near"] and r["evidence"].strip(), msg + "need near and evidence")
         if f:
             check(w, msg + "finish needs winner")
+        hitter, result = r["last_hitter"], r["last_result"]
+        if hitter or result:
+            check(w and r["evidence"].strip(), msg + "record winner and last shot evidence")
+            direct = f in ("winner", "ace")
+            error = f in ("forced", "unforced", "net", "out", "return", "df")
+            if direct or error:
+                check(not hitter or hitter == (w if direct else OTHER[w]), msg + "last hitter / finish")
+                check(not result or (result == "in") == direct, msg + "landing / finish")
+            if hitter and result:
+                check((hitter == w) == (result == "in"), msg + "last hitter / landing")
+            if result and f in ("net", "out", "df"):
+                check(result == ("fault" if f == "df" else f), msg + "last result")
+            check(result != "fault" or f == "df", msg + "fault requires double fault")
         if f == "df" or r["serve"] == "DF":
             check(f == "df" and r["serve"] == "DF" and w == OTHER[s]
                   and not ret and not r["return_side"] and not r["shots"]
@@ -98,7 +113,7 @@ def validate(rows):
         if r["third"] == "yes":
             check(ret == "in", msg + "third needs a return in play")
         if ret == "miss":
-            check(f in ("", "ace", "return", "other"), msg + "unreturned serve finish")
+            check(f in ("", "ace", "return", "other", "forced", "unforced", "net", "out"), msg + "unreturned serve finish")
         if f == "ace":
             check(s == w and ret == "miss" and not r["return_side"], msg + "ace")
         if f == "return":
@@ -151,13 +166,23 @@ def summarize(rows, player):
     for code in "winner ace forced unforced net out return".split():
         who = player if code in ("winner", "ace") else OTHER[player]
         out[code] = sum(r["finish"] == code and r["winner"] == who for r in rows)
+    # Keep exclusive raw fields stable. These display totals include their subcategories.
+    out["winners_including_aces"] = out["winner"] + out["ace"]
+    out["unforced_including_df"] = out["unforced"] + out["double_faults"]["n"]
     return out
 
 
-def stats(rows):
+def stats(rows, *, check_winners=False):
     validate(rows)
+    if check_winners:
+        for r in rows:
+            if r["finish"] in ("winner", "ace") and r.get("finish_checked") != "yes":
+                check(r["last_hitter"] == r["winner"] and r["last_result"] == "in",
+                      "Check final contact and landing before awarding winner at #" + r["point"])
     def block(group):
-        return dict(count=len(group), unknown_winner=sum(not r["winner"] for r in group),
+        return dict(count=len(group),
+                    classified=sum(r["finish"] in ("ace", "winner", "forced", "unforced", "df") for r in group),
+                    unknown_winner=sum(not r["winner"] for r in group),
                     unknown_server=sum(not r["server"] for r in group),
                     unknown_serve=sum(not r["serve"] for r in group),
                     unknown_net=sum(not r["net"] for r in group),
@@ -208,6 +233,9 @@ def main():
     for name in ("init", "stats", "sheets"):
         s = subs.add_parser(name)
         s.add_argument("csv")
+        if name == "stats":
+            s.add_argument("--check-winners", action="store_true",
+                           help="Require final contact and landing for unreviewed winners and aces")
         if name == "sheets":
             s.add_argument("video")
             s.add_argument("--points", nargs="+")
@@ -224,7 +252,7 @@ def main():
             w.writeheader()
             w.writerows(generated)
     elif args.task == "stats":
-        result = stats(rows)
+        result = stats(rows, check_winners=args.check_winners)
         with open(args.output, "x", encoding="utf-8") as f:
             json.dump(result, f, ensure_ascii=False, indent=2)
     else:

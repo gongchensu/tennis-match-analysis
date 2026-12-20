@@ -27,7 +27,11 @@ def build(rows, names, heading='', notes='', labels=None):
             if values != ['—','—']:
                 lines.append(row([title,*values]))
         n=block['count']
-        return (f"<p>共 {n} 分，得主已标 {n-block['unknown_winner']} 分，发球次序未定 {block['unknown_serve']} 分，上网情况未定 {block['unknown_net']} 分。</p>"
+        if block['classified']:
+            for key, title in [('winners_including_aces','制胜分（含 ACE）'), ('ace','其中 ACE'),
+                               ('forced','受迫失误'), ('unforced_including_df','非受迫失误（含双误）')]:
+                lines.append(row([title, *[str(block[x][key]) for x in 'AB']]))
+        return (f"<p>共 {n} 分，结束方式已分类 {block['classified']} 分，得主已标 {n-block['unknown_winner']} 分，发球次序未定 {block['unknown_serve']} 分，上网情况未定 {block['unknown_net']} 分。</p>"
                 +'<table>'+''.join(lines)+'</table>')
     html = '''<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>单打复盘</title>
 <style>
@@ -47,11 +51,20 @@ table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}td,t
 <select id="phase"><option value="">全部阶段</option>''' + ''.join(f'<option value="{escape(k)}">{phase(k)}</option>' for k in results['phases'])+'</select>'
     html+='<select id="srv"><option value="">全部发球人</option>'+''.join(f'<option value="{x}">{names[x]}发球</option>' for x in 'AB')+'</select>'
     html+='''<select id="mode"><option value="">全部记录</option><option value="yes">打到第三拍</option><option value="no">未打第三拍</option><option value="won">已判得主</option><option value="unknown">得主待判</option></select><input type="search" placeholder="查编号或记录" id="find"><span id="count"></span></p>
-<div id="scroll"><table id="points"><thead>''' + row(['编号','开始','阶段','近端','发球','接发','第三拍','得主','判读记录'],'th')+'</thead><tbody>'
+<div id="scroll"><table id="points"><thead>''' + row(['编号','开始','阶段','近端','发球','接发','第三拍','得主','结束方式','判读记录'],'th')+'</thead><tbody>'
     for r in rows:
         t=seconds(r['start']) if str(r['start']) else None
         time = f'<button data-t="{t}">{int(t)//60:02d}:{int(t)%60:02d}</button>' if t is not None else '—'
-        cells=[escape(str(r['point'])),time,phase(r['phase']),names[r['near']],names[r['server']],{'in':'回场','miss':'未回','':'—'}[r['returned']],{'yes':'有','no':'无','':'—'}[r['third']],names[r['winner']],escape(r['evidence'])]
+        code = r["finish"]
+        category = {"ace":"ACE（计入制胜分）","df":"双误（计入非受迫失误）",
+                    "winner":"制胜分","forced":"受迫失误","unforced":"非受迫失误",
+                    "net":"下网","out":"出界","return":"接发失误","other":"其他","":"待判"}[code]
+        if code == "ace" and r["serve"]:
+            category = ("一发" if r["serve"] == "1" else "二发") + category
+        if code not in ("", "other"):
+            actor = r["winner"] if code in ("ace","winner") else ("B" if r["winner"] == "A" else "A")
+            category = names[actor] + " · " + category
+        cells=[escape(str(r['point'])),time,phase(r['phase']),names[r['near']],names[r['server']],{'in':'回场','miss':'未回','':'—'}[r['returned']],{'yes':'有','no':'无','':'—'}[r['third']],names[r['winner']],category,escape(r['evidence'])]
         html+=row(cells).replace('<tr>',f"""<tr data-p="{escape(r['phase'])}" data-s="{r['server']}" data-m="{r['third']} {'won' if r['winner'] else 'unknown'}">""")
     return html+'''</tbody></table></div></section></main><script>
 const by=id=>document.getElementById(id), video=document.querySelector('video')
