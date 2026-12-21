@@ -4,9 +4,13 @@
 
 [English](README.en.md) · [下载安装包](https://github.com/gongchensu/tennis-match-analysis/releases/latest) · [完整标注约定](tennis-match-analysis/SKILL.md)
 
+## v1.2.0 预览限量和断点恢复
+
+本地生成的复核图和现场报分音频可能在多轮对话中累积，触发 HTTP 413。每批预览前预估用量，默认 30 MiB 起缩小批次，预计达到 45 MiB 时停止回传媒体。实际服务限制可能不同。没有可用会话记录时采用较小的本地额度。逐分结果按批保存，恢复时校验副本再复核未决项。只压缩预览，不改变原片或成片。详见[使用步骤](tennis-match-analysis/references/previews.md)。
+
 ## 安装
 
-下载并解压 Release 中的 `tennis-match-analysis-v1.1.1.zip`，在 install.py 所在目录运行。需要 Python 3.10 以上，推荐 3.12。默认装到用户目录下的 `~/.agents/skills`。如果已有同名技能，安装器会停止。检查后可加 `--upgrade`，它会先备份现有版本。
+下载并解压 Release 中的 `tennis-match-analysis-v1.2.0.zip`，在 install.py 所在目录运行。需要 Python 3.10 以上，推荐 3.12。默认装到用户目录下的 `~/.agents/skills`。如果已有同名技能，安装器会停止。检查后可加 `--upgrade`，它会先备份现有版本。
 
 macOS / Linux
 

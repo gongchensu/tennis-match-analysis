@@ -5,6 +5,10 @@ description: 复盘网球单打录像、回合表和逐分记录，逐分计分�
 
 使用球员指定的称呼，并在本地记录 A/B 与衣着的映射。先独立判读画面，再对照比分查漏。比分、历史战绩和动作观感分开记录。缺失比分时继续做可验证的统计。
 
+### 视频复核与续做 · 1.2.0
+
+进行视频复核时，先读[预览限量与续做](references/previews.md)。整场分析和逐分结果保存在本地。**每次向对话回传图片或音频前**，用本目录 scripts/preview_budget.py 的 reserve 预检整批，退出码非零不回传。剪辑和复盘共用同一 work。按局或按批用 scripts/checkpoint.py 保存进度。遇到 413 从已核表和未决项恢复，不能用限量代替逐分核验。
+
 ### 准备记录
 
 在本次任务的工作目录用 Python 3.10+ 调用技能目录下的 scripts/match.py。init 与 stats 仅需要标准库，sheets 另需 numpy 与 opencv-python-headless。遇到已有输出换文件名。可从以下步骤中选用。
